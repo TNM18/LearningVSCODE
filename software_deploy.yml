@@ -1,0 +1,47 @@
+--- # Optional YAML document marker; it signals the start of this playbook.
+- name: Install and configure NGINX # Optional task/play label; shown in Ansible output.
+  hosts: all # Required: selects hosts from the inventory; replace "all" to narrow the target.
+  become: true # Required here: run privileged tasks as an administrator (typically root).
+
+  tasks: # Required: starts the list of tasks Ansible will execute.
+    - name: Verify the target is a RHEL-family system # Optional task label; shown in output.
+      ansible.builtin.assert: # Required for this platform check; stops on unsupported systems.
+        that: # Required by assert: lists conditions that must pass.
+          - ansible_facts['os_family'] == 'RedHat' # Required check; accepts RHEL, Rocky, and AlmaLinux family facts.
+        fail_msg: This playbook supports RHEL, Rocky Linux, and AlmaLinux hosts. # Optional custom failure explanation.
+
+    - name: Create web server administrators group # Optional task label; shown in output.
+      ansible.builtin.group: # Required to create or manage a system group.
+        name: webserveradmin # Required setting; this is the group name to ensure exists.
+        state: present # Optional technically (present is the default); explicitly ensures the group exists.
+
+    - name: Create NGNX user and add it to the administrators group # Optional task label; shown in output.
+      ansible.builtin.user: # Required to create or manage a system user.
+        name: NGNX # Required setting; specifies the account to ensure exists.
+        groups: webserveradmin # Required for the requested membership; names the supplementary group.
+        append: true # Required to preserve the account's existing supplementary groups.
+        state: present # Optional technically (present is the default); explicitly ensures the user exists.
+        create_home: true # Optional; creates the user's default home directory if it is missing.
+
+    - name: Install NGINX # Optional task label; shown in output.
+      ansible.builtin.package: # Required to manage package installation with the host's package manager.
+        name: nginx # Required setting; names the package to install.
+        state: present # Required intent; ensures NGINX is installed and leaves it installed on later runs.
+
+    - name: Create NGNX web resource directories # Optional task label; shown in output.
+      ansible.builtin.file: # Required to create directories and set their ownership and permissions.
+        path: "{{ item }}" # Required setting; uses the current directory from the loop below.
+        state: directory # Required to ensure each path is a directory.
+        owner: NGNX # Required for requested ownership; makes the account the directory owner.
+        group: webserveradmin # Required for requested group ownership.
+        mode: "0750" # Required permission choice here; owner gets full access, group read/execute, others none.
+      loop: # Required to apply this directory task to each listed path.
+        - /NGNX # Required parent directory in the requested directory tree.
+        - /NGNX/web # Required intermediate directory in the requested directory tree.
+        - /NGNX/web/resources # Required final resources directory requested.
+
+    - name: Enable and start NGINX # Optional task label; shown in output.
+      ansible.builtin.service: # Required to manage the NGINX system service.
+        name: nginx # Required setting; identifies the service.
+        state: started # Required to start NGINX and ensure it remains running.
+        enabled: true # Required to start NGINX automatically when the system boots.

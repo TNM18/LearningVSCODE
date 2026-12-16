@@ -1,0 +1,38 @@
+- name: Install docker
+  hosts: all
+  become: true
+  
+  tasks:
+    - name: Verify the target is a RHEL-family system
+      ansible.builtin.assert:
+        that:
+          - ansible_facts['os_family'] == 'RedHat'
+        fail_msg: This playbook supports CentOS 9 and other RHEL-family hosts.
+
+    - name: Install required packages for Docker
+      ansible.builtin.package:
+        name:
+          - dnf-plugins-core
+          - device-mapper-persistent-data
+          - lvm2
+        state: present
+
+    - name: Add Docker repository
+      ansible.builtin.yum_repository:
+        name: docker-ce-stable
+        description: Docker CE Stable Repository
+        baseurl: https://download.docker.com/linux/centos/9/$basearch/stable/
+        gpgcheck: yes
+        gpgkey: https://download.docker.com/linux/centos/gpg
+        enabled: yes
+
+    - name: Install Docker CE
+      ansible.builtin.package:
+        name: docker-ce
+        state: present
+
+    - name: Enable and start Docker service
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true
