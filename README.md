@@ -1,6 +1,6 @@
 # NGINX deployment playbook
 
-Creator: Tlouis
+Creator: Thierry Louis
 
 `software_deploy.yml` is an Ansible playbook for RHEL-family hosts, including
 RHEL, Rocky Linux, and AlmaLinux.
